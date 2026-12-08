@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useQueueStore } from '../store/queueStore';
+import { apiFetch } from '../lib/api';
 import { Card } from './ui/Card';
 import { Button } from './ui/Button';
 import { Tv, Volume2, ArrowLeft, Users, Clock, ArrowRight } from 'lucide-react';
@@ -19,11 +20,12 @@ export function LiveQueueBoard({ onBack }: LiveQueueBoardProps) {
     return () => clearInterval(timer);
   }, []);
 
-  // Fetch appointments (queue)
+  // Fetch minimal non-clinical board queue
   const { data: queue = [], refetch } = useQuery({
     queryKey: ['liveQueue'],
     queryFn: async () => {
-      const res = await fetch('/api/appointments');
+      const res = await apiFetch('/api/queue/board');
+      if (!res.ok) return [];
       return res.json();
     },
     refetchInterval: 3000 // Quick poll on queue status board
@@ -233,7 +235,7 @@ export function LiveQueueBoard({ onBack }: LiveQueueBoardProps) {
                       <span className="text-[9px] font-bold bg-slate-900 text-slate-400 border border-slate-800 px-2 py-0.5 rounded">
                         #{idx + 1} next
                       </span>
-                      {item.triage ? (
+                      {item.triageDone ? (
                         <span className="text-[9px] font-bold text-emerald-400 bg-emerald-950/50 border border-emerald-900/60 px-1.5 py-0.5 rounded">
                           Triage OK
                         </span>

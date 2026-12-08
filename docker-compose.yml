@@ -12,8 +12,13 @@ services:
     environment:
       - PORT=3001
       - NODE_ENV=production
+      - MCMS_DB_FILE=/app/data/db.json
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET must be set}
+      # Set COOKIE_SECURE=true when deployed behind HTTPS/TLS termination
+      - COOKIE_SECURE=${COOKIE_SECURE:-false}
+      - CORS_ORIGINS=${CORS_ORIGINS:-}
     volumes:
-      - mcms-db:/app
+      - mcms-db:/app/data
 
 volumes:
   mcms-db:

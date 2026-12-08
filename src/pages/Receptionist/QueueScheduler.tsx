@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuthStore } from '../../store/authStore';
+import { apiFetch } from '../../lib/api';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { 
@@ -97,7 +97,6 @@ export function getVitalsAlerts(triage: any) {
 }
 
 export function QueueScheduler() {
-  const { user } = useAuthStore();
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPatient, setSelectedPatient] = useState<any | null>(null);
@@ -112,7 +111,8 @@ export function QueueScheduler() {
 
   const handlePatientScan = async (patientId: string) => {
     try {
-      const res = await fetch(`/api/patients?search=${patientId}&auditUser=${user?.username}&auditRole=${user?.role}`);
+      const res = await apiFetch(`/api/patients?search=${encodeURIComponent(patientId)}`);
+      if (!res.ok) return;
       const data = await res.json();
       if (Array.isArray(data) && data.length > 0) {
         const matched = data.find(p => p.id.toLowerCase() === patientId.toLowerCase());
@@ -148,7 +148,7 @@ export function QueueScheduler() {
 
     window.addEventListener('keypress', handleKeyPress);
     return () => window.removeEventListener('keypress', handleKeyPress);
-  }, [user]);
+  }, []);
   const [triageForm, setTriageForm] = useState({
     bp: '120/80',
     hr: '72',
@@ -160,8 +160,9 @@ export function QueueScheduler() {
   const { data: patients = [] } = useQuery({
     queryKey: ['patientsList', searchQuery],
     queryFn: async () => {
-      if (!searchQuery) return [];
-      const res = await fetch(`/api/patients?search=${searchQuery}&auditUser=${user?.username}&auditRole=${user?.role}`);
+      if (!searchQuery || searchQuery.trim().length < 2) return [];
+      const res = await apiFetch(`/api/patients?search=${encodeURIComponent(searchQuery.trim())}`);
+      if (!res.ok) return [];
       return res.json();
     }
   });
@@ -170,7 +171,8 @@ export function QueueScheduler() {
   const { data: queue = [] } = useQuery({
     queryKey: ['appointmentsQueue'],
     queryFn: async () => {
-      const res = await fetch('/api/appointments');
+      const res = await apiFetch('/api/appointments');
+      if (!res.ok) return [];
       return res.json();
     }
   });
@@ -179,14 +181,12 @@ export function QueueScheduler() {
   const allocateTokenMutation = useMutation({
     mutationFn: async (patientId: string) => {
       // For demo, we allocate to Dr. Evelyn Carter (u-2)
-      const res = await fetch('/api/appointments', {
+      const res = await apiFetch('/api/appointments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           patientId,
-          doctorId: 'u-2',
-          auditUser: user?.username,
-          auditRole: user?.role
+          doctorId: 'u-2'
         })
       });
       return res.json();
@@ -209,14 +209,10 @@ export function QueueScheduler() {
   // Mutation: Submit Triage
   const triageMutation = useMutation({
     mutationFn: async ({ apptId, triage }: { apptId: string, triage: any }) => {
-      const res = await fetch(`/api/appointments/${apptId}/triage`, {
+      const res = await apiFetch(`/api/appointments/${apptId}/triage`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...triage,
-          auditUser: user?.username,
-          auditRole: user?.role
-        })
+        body: JSON.stringify(triage)
       });
       return res.json();
     },

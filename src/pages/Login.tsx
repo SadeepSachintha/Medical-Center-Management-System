@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuthStore } from '../store/authStore';
+import { apiFetch } from '../lib/api';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Stethoscope, Lock, User, AlertCircle, ShieldAlert } from 'lucide-react';
@@ -18,7 +19,7 @@ export function Login() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/auth/login', {
+      const res = await apiFetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password })
@@ -54,7 +55,7 @@ export function Login() {
       setError(null);
       setTimeout(async () => {
         try {
-          const res = await fetch('/api/auth/login', {
+          const res = await apiFetch('/api/auth/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ username: c.u, password: c.p })
@@ -73,6 +74,8 @@ export function Login() {
       }, 500);
     }
   };
+
+  const showDemoLogin = import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative bg-slate-950">
@@ -141,7 +144,8 @@ export function Login() {
             </Button>
           </form>
 
-          {/* Quick Logins for reviewers */}
+          {/* Quick Logins for reviewers (dev / explicit opt-in only) */}
+          {showDemoLogin && (
           <div className="mt-6 pt-5 border-t border-slate-800/80">
             <h4 className="text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-2 text-center flex items-center justify-center gap-1.5">
               <ShieldAlert className="h-3 w-3 text-medical-400" />
@@ -182,6 +186,7 @@ export function Login() {
               </Button>
             </div>
           </div>
+          )}
         </Card>
 
         {/* SS Labz Branding */}

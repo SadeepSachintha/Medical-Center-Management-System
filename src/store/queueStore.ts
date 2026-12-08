@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { io, Socket } from 'socket.io-client';
+import { useAuthStore } from './authStore';
 
 export interface Appointment {
   id: string;
@@ -46,8 +47,8 @@ export const useQueueStore = create<QueueState>((set, get) => ({
   initializeSocket: (onUpdate) => {
     if (get().socket) return;
 
-    // Connect to local origin (proxied to port 3001)
-    const socket = io(window.location.origin);
+    // Connect to local origin with cookie credentials
+    const socket = io(window.location.origin, { withCredentials: true });
 
     socket.on('connect', () => {
       set({ connected: true });
@@ -55,6 +56,13 @@ export const useQueueStore = create<QueueState>((set, get) => ({
 
     socket.on('disconnect', () => {
       set({ connected: false });
+    });
+
+    socket.on('connect_error', (err) => {
+      set({ connected: false });
+      if (err && err.message === 'unauthorized') {
+        useAuthStore.getState().clearSession();
+      }
     });
 
     socket.on('queue-updated', () => {

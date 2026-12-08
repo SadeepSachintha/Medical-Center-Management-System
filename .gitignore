@@ -7,6 +7,13 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Environment & local DB artifacts
+.env
+.env.*
+!.env.example
+db.json.corrupt-*
+*.tmp
+
 node_modules
 dist
 dist-ssr

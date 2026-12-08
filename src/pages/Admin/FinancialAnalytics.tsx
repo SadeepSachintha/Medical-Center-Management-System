@@ -1,5 +1,6 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { apiFetch } from '../../lib/api';
 import { Card } from '../../components/ui/Card';
 import { RevenueAreaChart, PaymentMethodPieChart } from '../../components/ui/Charts';
 import { DollarSign, Percent, Wallet, BarChart3, Receipt } from 'lucide-react';
@@ -10,7 +11,8 @@ export function FinancialAnalytics() {
   const { data: invoices = [], isLoading } = useQuery({
     queryKey: ['invoicesList'],
     queryFn: async () => {
-      const res = await fetch('/api/invoices');
+      const res = await apiFetch('/api/invoices');
+      if (!res.ok) return [];
       return res.json();
     }
   });

@@ -1,17 +1,29 @@
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
-const DB_FILE = path.join(__dirname, '../db.json');
+const DB_FILE = process.env.MCMS_DB_FILE || path.join(__dirname, '../db.json');
 
 const db = {
   data: {},
-  
+
   init() {
+    const dir = path.dirname(DB_FILE);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+
     if (fs.existsSync(DB_FILE)) {
       try {
         this.data = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
-      } catch (e) {
-        console.error('Error reading db.json, initializing mock database', e);
+      } catch {
+        const quarantinePath = `${DB_FILE}.corrupt-${Date.now()}`;
+        try {
+          fs.renameSync(DB_FILE, quarantinePath);
+        } catch {
+          // Ignore rename failure if unreadable
+        }
+        console.error('Database file corrupted; quarantined and reinitializing.');
         this.data = this.getInitialData();
         this.save();
       }
@@ -22,7 +34,13 @@ const db = {
   },
 
   save() {
-    fs.writeFileSync(DB_FILE, JSON.stringify(this.data, null, 2), 'utf8');
+    const dir = path.dirname(DB_FILE);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    const tmpFile = `${DB_FILE}.tmp`;
+    fs.writeFileSync(tmpFile, JSON.stringify(this.data, null, 2), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmpFile, DB_FILE);
   },
 
   getInitialData() {
@@ -42,42 +60,42 @@ const db = {
         { id: "a-2", patientId: "p-2", doctorId: "u-2", tokenNumber: "102", date: "2026-07-31T09:30:00.000Z", status: "waiting", triage: { bp: "120/80", hr: "72", temp: "98.6", bmi: "22.5" } }
       ],
       encounters: [
-        { 
-          id: "e-1", 
-          appointmentId: "a-1", 
-          patientId: "p-1", 
-          doctorId: "u-2", 
-          date: "2026-07-31T09:15:00.000Z", 
-          triage: { bp: "135/85", hr: "78", temp: "98.6", bmi: "24.2" }, 
-          notes: "Patient reported mild headache. BP slightly elevated. Advised low salt diet and lifestyle adjustments. Follow up in 3 months.", 
-          diagnosisCodes: "I10 (Essential Hypertension)" 
+        {
+          id: "e-1",
+          appointmentId: "a-1",
+          patientId: "p-1",
+          doctorId: "u-2",
+          date: "2026-07-31T09:15:00.000Z",
+          triage: { bp: "135/85", hr: "78", temp: "98.6", bmi: "24.2" },
+          notes: "Patient reported mild headache. BP slightly elevated. Advised low salt diet and lifestyle adjustments. Follow up in 3 months.",
+          diagnosisCodes: "I10 (Essential Hypertension)"
         }
       ],
       prescriptions: [
-        { 
-          id: "pr-1", 
-          encounterId: "e-1", 
-          patientId: "p-1", 
-          doctorId: "u-2", 
-          date: "2026-07-31T09:15:00.000Z", 
-          items: [{ drugName: "Atorvastatin 10mg", dosage: "1 tab", frequency: "Once daily", duration: "30 days" }], 
-          status: "dispensed" 
+        {
+          id: "pr-1",
+          encounterId: "e-1",
+          patientId: "p-1",
+          doctorId: "u-2",
+          date: "2026-07-31T09:15:00.000Z",
+          items: [{ drugName: "Atorvastatin 10mg", dosage: "1 tab", frequency: "Once daily", duration: "30 days" }],
+          status: "dispensed"
         }
       ],
       invoices: [
-        { 
-          id: "inv-1", 
-          appointmentId: "a-1", 
-          patientId: "p-1", 
-          doctorId: "u-2", 
-          date: "2026-07-31T09:20:00.000Z", 
+        {
+          id: "inv-1",
+          appointmentId: "a-1",
+          patientId: "p-1",
+          doctorId: "u-2",
+          date: "2026-07-31T09:20:00.000Z",
           items: [
-            { name: "Doctor Consultation Fee", price: 1500.00, type: "consultation" }, 
+            { name: "Doctor Consultation Fee", price: 1500.00, type: "consultation" },
             { name: "Atorvastatin 10mg (30 tabs)", price: 900.00, type: "pharmacy" }
-          ], 
-          total: 2400.00, 
-          status: "paid", 
-          paymentMethod: "Card" 
+          ],
+          total: 2400.00,
+          status: "paid",
+          paymentMethod: "Card"
         }
       ],
       inventory: [
@@ -87,7 +105,7 @@ const db = {
         { id: "i-4", name: "Metformin 500mg", qty: 80, price: 600.00, batchNumber: "MET-129", expiryDate: "2026-08-15", minStockLevel: 25 }
       ],
       audit_logs: [
-        { id: "l-1", timestamp: "2026-07-31T09:00:00.000Z", username: "receptionist", role: "receptionist", action: "Patient Intake", details: "Registered John Doe into the system." }
+        { id: "l-1", timestamp: "2026-07-31T09:00:00.000Z", username: "receptionist", role: "receptionist", action: "Patient Intake", details: "Registered patient ID p-1 into the system." }
       ]
     };
   },
@@ -113,7 +131,12 @@ const db = {
       audit_logs: 'l'
     };
     const prefix = prefixMap[table] || 'rec';
-    const newRecord = { id: `${prefix}-${Math.floor(100000 + Math.random() * 900000)}`, ...record };
+    let id;
+    do {
+      id = `${prefix}-${crypto.randomInt(100000, 1000000)}`;
+    } while (this.data[table].some(item => item.id === id));
+
+    const newRecord = { id, ...record };
     this.data[table].push(newRecord);
     this.save();
     return newRecord;

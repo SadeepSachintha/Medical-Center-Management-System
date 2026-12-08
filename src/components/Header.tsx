@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuthStore } from '../store/authStore';
+import { apiFetch } from '../lib/api';
 import { Search, Bell, Activity, X, UserCheck } from 'lucide-react';
 import { Card } from './ui/Card';
 
@@ -40,7 +41,7 @@ export function Header({ currentTab }: HeaderProps) {
 
   // Handle patient lookup on query change
   useEffect(() => {
-    if (!searchQuery) {
+    if (!searchQuery || searchQuery.trim().length < 2) {
       setSearchResults([]);
       return;
     }
@@ -48,9 +49,13 @@ export function Header({ currentTab }: HeaderProps) {
     const delayDebounce = setTimeout(async () => {
       setLoading(true);
       try {
-        const res = await fetch(`/api/patients?search=${searchQuery}&auditUser=${user?.username}&auditRole=${user?.role}`);
+        const res = await apiFetch(`/api/patients?search=${encodeURIComponent(searchQuery.trim())}`);
+        if (!res.ok) {
+          setSearchResults([]);
+          return;
+        }
         const data = await res.json();
-        setSearchResults(data);
+        setSearchResults(Array.isArray(data) ? data : []);
       } catch (err) {
         console.error('Error searching patients:', err);
       } finally {

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuthStore } from '../../store/authStore';
+import { apiFetch } from '../../lib/api';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { 
@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 
 export function BillingDesk() {
-  const { user } = useAuthStore();
   const queryClient = useQueryClient();
   const [activeInvoice, setActiveInvoice] = useState<any | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<'Cash' | 'Card' | 'Insurance' | 'QR Code'>('Cash');
@@ -25,7 +24,8 @@ export function BillingDesk() {
   const { data: invoices = [], isLoading } = useQuery({
     queryKey: ['invoicesList'],
     queryFn: async () => {
-      const res = await fetch('/api/invoices');
+      const res = await apiFetch('/api/invoices');
+      if (!res.ok) return [];
       return res.json();
     },
     refetchInterval: 5000 // Poll invoices status
@@ -34,13 +34,11 @@ export function BillingDesk() {
   // Mutation: Pay invoice
   const payInvoiceMutation = useMutation({
     mutationFn: async ({ invId, method }: { invId: string, method: string }) => {
-      const res = await fetch(`/api/invoices/${invId}/pay`, {
+      const res = await apiFetch(`/api/invoices/${invId}/pay`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          paymentMethod: method,
-          auditUser: user?.username,
-          auditRole: user?.role
+          paymentMethod: method
         })
       });
       return res.json();
@@ -86,7 +84,7 @@ export function BillingDesk() {
                         
     const encodedText = encodeURIComponent(messageText);
     const whatsappUrl = `https://api.whatsapp.com/send?phone=${phone || '94'}&text=${encodedText}`;
-    window.open(whatsappUrl, '_blank');
+    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
   };
 
   return (

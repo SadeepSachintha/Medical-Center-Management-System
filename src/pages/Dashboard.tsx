@@ -1,6 +1,7 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '../store/authStore';
+import { apiFetch } from '../lib/api';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { 
@@ -23,7 +24,8 @@ export function Dashboard({ setCurrentTab }: DashboardProps) {
   const { data: stats, isLoading, refetch } = useQuery({
     queryKey: ['dashboardStats'],
     queryFn: async () => {
-      const res = await fetch('/api/dashboard/stats');
+      const res = await apiFetch('/api/dashboard/stats');
+      if (!res.ok) return null;
       return res.json();
     },
     refetchInterval: 5000 // Polling every 5 seconds to sync dashboard card trends!
@@ -195,7 +197,7 @@ export function Dashboard({ setCurrentTab }: DashboardProps) {
           </div>
           <div>
             <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Revenue Today</p>
-            <h3 className="text-xl font-bold text-white mt-0.5">LKR {isLoading ? '...' : stats?.finance?.revenueToday?.toFixed(2)}</h3>
+            <h3 className="text-xl font-bold text-white mt-0.5">{isLoading ? '...' : stats?.finance ? `LKR ${stats.finance.revenueToday.toFixed(2)}` : '—'}</h3>
           </div>
         </Card>
 

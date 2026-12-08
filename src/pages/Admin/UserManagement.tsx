@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuthStore } from '../../store/authStore';
+import { apiFetch } from '../../lib/api';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Users, UserPlus, ShieldAlert, KeyRound, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export function UserManagement() {
-  const { user } = useAuthStore();
   const queryClient = useQueryClient();
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -19,7 +18,8 @@ export function UserManagement() {
     setExporting(true);
     setBackupSuccess(false);
     try {
-      const res = await fetch('/api/admin/backup');
+      const res = await apiFetch('/api/admin/backup');
+      if (!res.ok) return;
       const data = await res.json();
       
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -50,17 +50,7 @@ export function UserManagement() {
   const { data: users = [], isLoading } = useQuery({
     queryKey: ['usersList'],
     queryFn: async () => {
-      // Fetch users (normally requires admin authorization header)
-      // For this demo app, we've loaded pre-seeded users in index.js
-      const res = await fetch('/api/appointments'); // Fetching queue allows parsing doctor names, but we can query standard list or fetch from database cache!
-      // Let's create an endpoint on the server for users. Wait! In index.js we didn't define GET /api/users, but let's check: we can fetch /api/auth/login or just render pre-seeded details or let the admin create them.
-      // Wait, let's write a quick mock user query. In index.js we don't have a GET /api/users endpoint, but we can easily define one, or we can just fetch appointments and display doctors, or define a GET /api/admin/users route.
-      // Oh! In index.js we defined POST /api/admin/users but not GET /api/admin/users. Let's see: we can either query user lists or just display the registered details. Let's check: we can modify server/index.js if we need to expose users, or we can do it client-side. Exposing GET /api/admin/users on server is extremely simple!
-      // Let's check if we should modify server/index.js.
-      // Wait, let's look at what endpoints are in server/index.js. It has POST /api/admin/users. We can easily add a GET /api/admin/users endpoint.
-      // But wait! Is it necessary? We can write the GET /api/admin/users endpoint right now or simply read it.
-      // Let's add the GET /api/admin/users endpoint in server/index.js later, or just fetch it in UserManagement. Let's write GET /api/admin/users in server/index.js. Let's write the query in UserManagement.tsx assuming the endpoint exists, then add the endpoint!
-      const resUsers = await fetch('/api/admin/users');
+      const resUsers = await apiFetch('/api/admin/users');
       if (!resUsers.ok) return [];
       return resUsers.json();
     }
@@ -69,14 +59,10 @@ export function UserManagement() {
   // Mutation: Create user
   const createUserMutation = useMutation({
     mutationFn: async (userData: any) => {
-      const res = await fetch('/api/admin/users', {
+      const res = await apiFetch('/api/admin/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...userData,
-          auditUser: user?.username,
-          auditRole: user?.role
-        })
+        body: JSON.stringify(userData)
       });
       if (!res.ok) {
         const errorData = await res.json();

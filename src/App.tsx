@@ -112,11 +112,19 @@ function MainLayout() {
 }
 
 export default function App() {
-  const { isAuthenticated, checkAuth } = useAuthStore();
+  const { isAuthenticated, authChecked, checkAuth } = useAuthStore();
 
   useEffect(() => {
     checkAuth();
   }, [checkAuth]);
+
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-xs text-slate-400">
+        Verifying session...
+      </div>
+    );
+  }
 
   return (
     <QueryClientProvider client={queryClient}>

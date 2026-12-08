@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import QRCode from 'qrcode';
-import { useAuthStore } from '../../store/authStore';
+import { apiFetch } from '../../lib/api';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { UserCheck, Search, ShieldCheck, AlertCircle } from 'lucide-react';
 
 export function PatientOnboarding() {
-  const { user } = useAuthStore();
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -51,14 +50,10 @@ export function PatientOnboarding() {
     setRegisteredPatient(null);
 
     try {
-      const res = await fetch('/api/patients', {
+      const res = await apiFetch('/api/patients', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...formData,
-          auditUser: user?.username,
-          auditRole: user?.role
-        })
+        body: JSON.stringify(formData)
       });
       const data = await res.json();
 

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { apiFetch } from '../../lib/api';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { ShieldCheck, Search, Info, Download } from 'lucide-react';
@@ -14,7 +15,8 @@ export function AuditLogs() {
   const { data: logs = [], isLoading } = useQuery({
     queryKey: ['auditLogsList'],
     queryFn: async () => {
-      const res = await fetch('/api/audit-logs');
+      const res = await apiFetch('/api/audit-logs');
+      if (!res.ok) return [];
       return res.json();
     },
     refetchInterval: 5000 // Keep logs updated in real-time
@@ -51,17 +53,25 @@ export function AuditLogs() {
     return matchesQuery && matchesRole && matchesDate;
   });
 
+  const csvCell = (val: unknown) => {
+    let s = String(val ?? '');
+    if (/^[=+\-@\t\r]/.test(s)) {
+      s = `'${s}`;
+    }
+    return `"${s.replace(/"/g, '""')}"`;
+  };
+
   const handleExportCSV = () => {
     if (filteredLogs.length === 0) return;
-    
-    // Compile CSV layout
+
+    // Compile CSV layout with formula-injection neutralization
     const headers = ['Timestamp', 'Operator', 'Role Access', 'Action Classification', 'Detailed Trace Summary'];
     const rows = filteredLogs.map((log: any) => [
-      new Date(log.timestamp).toLocaleString(),
-      log.username,
-      log.role,
-      log.action,
-      `"${log.details.replace(/"/g, '""')}"`
+      csvCell(new Date(log.timestamp).toLocaleString()),
+      csvCell(log.username),
+      csvCell(log.role),
+      csvCell(log.action),
+      csvCell(log.details)
     ]);
 
     const csvContent = [

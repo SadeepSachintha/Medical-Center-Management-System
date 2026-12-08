@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuthStore } from '../../store/authStore';
+import { apiFetch } from '../../lib/api';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { 
@@ -16,14 +16,14 @@ import {
 } from 'lucide-react';
 
 export function InventoryManager() {
-  const { user } = useAuthStore();
   const queryClient = useQueryClient();
 
   // Query: Inventory list
   const { data: inventory = [], isLoading } = useQuery({
     queryKey: ['inventoryList'],
     queryFn: async () => {
-      const res = await fetch('/api/inventory');
+      const res = await apiFetch('/api/inventory');
+      if (!res.ok) return [];
       return res.json();
     }
   });
@@ -91,14 +91,10 @@ export function InventoryManager() {
   // Mutation: Add new drug item
   const addItemMutation = useMutation({
     mutationFn: async (item: any) => {
-      const res = await fetch('/api/inventory', {
+      const res = await apiFetch('/api/inventory', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...item,
-          auditUser: user?.username,
-          auditRole: user?.role
-        })
+        body: JSON.stringify(item)
       });
       return res.json();
     },
@@ -113,7 +109,7 @@ export function InventoryManager() {
   // Mutation: Process OTC sale
   const otcSaleMutation = useMutation({
     mutationFn: async (saleData: any) => {
-      const res = await fetch('/api/inventory/otc', {
+      const res = await apiFetch('/api/inventory/otc', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(saleData)
@@ -153,9 +149,7 @@ export function InventoryManager() {
     if (cart.length === 0) return;
     otcSaleMutation.mutate({
       items: cart.map(c => ({ id: c.id, qty: c.qty })),
-      paymentMethod,
-      auditUser: user?.username,
-      auditRole: user?.role
+      paymentMethod
     });
   };
 

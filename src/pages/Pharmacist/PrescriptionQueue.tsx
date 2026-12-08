@@ -1,19 +1,19 @@
 import React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuthStore } from '../../store/authStore';
+import { apiFetch } from '../../lib/api';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Pill, CheckSquare, Clock, ArrowRight, ShieldCheck, AlertCircle } from 'lucide-react';
 
 export function PrescriptionQueue() {
-  const { user } = useAuthStore();
   const queryClient = useQueryClient();
 
   // Query: active prescriptions
   const { data: prescriptions = [], isLoading } = useQuery({
     queryKey: ['prescriptionsQueue'],
     queryFn: async () => {
-      const res = await fetch('/api/prescriptions');
+      const res = await apiFetch('/api/prescriptions');
+      if (!res.ok) return [];
       return res.json();
     },
     refetchInterval: 4000 // Poll prescriptions
@@ -22,13 +22,9 @@ export function PrescriptionQueue() {
   // Mutation: Dispense prescription
   const dispenseMutation = useMutation({
     mutationFn: async (rxId: string) => {
-      const res = await fetch(`/api/prescriptions/${rxId}/dispense`, {
+      const res = await apiFetch(`/api/prescriptions/${rxId}/dispense`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          auditUser: user?.username,
-          auditRole: user?.role
-        })
+        headers: { 'Content-Type': 'application/json' }
       });
       if (!res.ok) {
         const errorData = await res.json();

@@ -9,6 +9,7 @@
     "dev": "concurrently \"npm run server\" \"npm run client\"",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "test": "node --test server/tests/*.test.cjs",
     "preview": "vite preview"
   },
   "dependencies": {

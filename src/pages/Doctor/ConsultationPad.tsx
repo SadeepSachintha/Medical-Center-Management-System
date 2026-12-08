@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuthStore } from '../../store/authStore';
+import { apiFetch } from '../../lib/api';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { 
@@ -98,7 +98,6 @@ export function getVitalsAlerts(triage: any) {
 }
 
 export function ConsultationPad() {
-  const { user } = useAuthStore();
   const queryClient = useQueryClient();
   const [selectedAppt, setSelectedAppt] = useState<any | null>(null);
   
@@ -155,7 +154,8 @@ export function ConsultationPad() {
   const { data: queue = [] } = useQuery({
     queryKey: ['appointmentsQueue'],
     queryFn: async () => {
-      const res = await fetch('/api/appointments');
+      const res = await apiFetch('/api/appointments');
+      if (!res.ok) return [];
       return res.json();
     },
     refetchInterval: 4000 // Poll queue
@@ -166,7 +166,8 @@ export function ConsultationPad() {
     queryKey: ['drugsSearch', drugSearch],
     queryFn: async () => {
       if (!drugSearch) return [];
-      const res = await fetch('/api/inventory');
+      const res = await apiFetch('/api/inventory');
+      if (!res.ok) return [];
       const all: any[] = await res.json();
       return all.filter(d => d.name.toLowerCase().includes(drugSearch.toLowerCase()));
     }
@@ -177,13 +178,9 @@ export function ConsultationPad() {
   // Mutation: Call patient (WebSocket chime trigger)
   const callPatientMutation = useMutation({
     mutationFn: async (apptId: string) => {
-      const res = await fetch(`/api/appointments/${apptId}/call`, {
+      const res = await apiFetch(`/api/appointments/${apptId}/call`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          auditUser: user?.name,
-          auditRole: user?.role
-        })
+        headers: { 'Content-Type': 'application/json' }
       });
       return res.json();
     },
@@ -198,7 +195,7 @@ export function ConsultationPad() {
   // Mutation: Save encounter & Prescription
   const saveEncounterMutation = useMutation({
     mutationFn: async (encounterData: any) => {
-      const res = await fetch('/api/encounters', {
+      const res = await apiFetch('/api/encounters', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(encounterData)
@@ -255,14 +252,9 @@ export function ConsultationPad() {
 
     saveEncounterMutation.mutate({
       appointmentId: selectedAppt.id,
-      patientId: selectedAppt.patientId,
-      doctorId: user?.id,
-      triage: selectedAppt.triage,
       notes: formattedNotes,
       diagnosisCodes,
-      prescriptions,
-      auditUser: user?.username,
-      auditRole: user?.role
+      prescriptions
     });
   };
 
